@@ -109,6 +109,17 @@
     ].join("\n");
   }
 
+  function parseUnlockParam(searchString) {
+    if (!searchString) return null;
+    const cleaned = searchString.startsWith("?") ? searchString.slice(1) : searchString;
+    const params = new URLSearchParams(cleaned);
+    const value = (params.get("unlock") || "").trim().toLowerCase();
+    if (value === "pass" || value === "theme" || value === "all") {
+      return value;
+    }
+    return null;
+  }
+
   return {
     PERFECT_TOLERANCE,
     COMBO_EXPAND_STEP,
@@ -116,6 +127,7 @@
     MIN_WIDTH,
     evaluatePlacement,
     getSpeedForFloor,
-    buildShareCard
+    buildShareCard,
+    parseUnlockParam
   };
 });

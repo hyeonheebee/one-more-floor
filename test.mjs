@@ -65,4 +65,13 @@ import logic from "./game-logic.js";
   assert.ok(card.includes("🟦🟨🟨"));
 }
 
-console.log("ALL 6 GAME LOGIC TESTS PASSED");
+// 7. 결제 완료 리다이렉트 해금 파라미터 검증
+{
+  assert.equal(logic.parseUnlockParam("?unlock=pass"), "pass");
+  assert.equal(logic.parseUnlockParam("?foo=1&unlock=theme"), "theme");
+  assert.equal(logic.parseUnlockParam("?unlock=all"), "all");
+  assert.equal(logic.parseUnlockParam("?unlock=invalid"), null);
+  assert.equal(logic.parseUnlockParam(""), null);
+}
+
+console.log("ALL 7 GAME LOGIC TESTS PASSED");

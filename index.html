@@ -906,6 +906,26 @@
       applyTheme("cyber");
     });
 
+    function applyUnlockFromUrl() {
+      const unlockType = GameLogic.parseUnlockParam(window.location.search);
+      if (!unlockType) return;
+      if (unlockType === "pass" || unlockType === "all") {
+        storage.passOwned = true;
+        localStorage.setItem("omf_pass_owned", "true");
+      }
+      if (unlockType === "theme" || unlockType === "all") {
+        storage.themesOwned = true;
+        localStorage.setItem("omf_themes_owned", "true");
+        applyTheme("gold");
+      }
+      refreshAdVisibility();
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      showToast("결제 확인 완료! 혜택이 적용되었습니다");
+    }
+
+    applyUnlockFromUrl();
     applyTheme(storage.activeTheme);
     refreshAdVisibility();
     updateHud();
