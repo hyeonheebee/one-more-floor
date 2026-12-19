@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ONE MORE FLOOR | 한 층만 더</title>
+  <style>
+    :root {
+      --bg-top: #090d1a;
+      --bg-bottom: #141c36;
+      --panel: rgba(17, 25, 48, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f4f7ff;
+      --muted: #9aa7c7;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+
+    body.theme-gold {
+      --bg-top: #1a1204;
+      --bg-bottom: #2f1f08;
+      --accent: #fbbf24;
+      --gold: #fde047;
+    }
+
+    body.theme-cyber {
+      --bg-top: #130720;
+      --bg-bottom: #250b3d;
+      --accent: #e879f9;
+      --gold: #22d3ee;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 440px;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .hud {
+      width: 100%;
+      max-width: 440px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .floor-num {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-stat {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .combo-badge {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 5px 10px;
+      border-radius: 10px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .combo-badge.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      max-height: 560px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.12), rgba(7, 10, 22, 0.72));
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 8px 16px;
+      border-radius: 20px;
+      background: rgba(8, 12, 24, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .overlay h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .overlay p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .btn-stack {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: #06101e;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #1f1300;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .share-preview {
+      width: 100%;
+      max-width: 280px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #dbeafe;
+      white-space: pre-line;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .ad-slot {
+      width: 100%;
+      max-width: 440px;
+      padding: 8px 16px 14px;
+      z-index: 10;
+    }
+
+    .ad-box {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ad-box button {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: #121a31;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .modal .desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .product-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .product-info strong { display: block; font-size: 14px; margin-bottom: 3px; }
+    .product-info span { font-size: 12px; color: var(--muted); }
+
+    .buy-btn {
+      background: var(--gold);
+      color: #1f1300;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">ONE MORE FLOOR</div>
+    <div class="top-actions">
+      <button class="chip-btn" id="soundBtn">소리 켜짐</button>
+      <button class="chip-btn" id="shopBtn">상점</button>
+    </div>
+  </header>
+
+  <section class="hud">
+    <div class="score-box">
+      <div class="floor-num" id="floorNum">0</div>
+      <div class="sub-stat" id="subStat">점수 0 | 최고 0층</div>
+    </div>
+    <div class="combo-badge" id="comboBadge">PERFECT x1</div>
+  </section>
+
+  <main class="stage-wrap">
+    <canvas id="gameCanvas" width="380" height="520" aria-label="스택 게임 화면"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h1>한 층만 더</h1>
+      <p>화면을 탭하거나 스페이스바를 눌러<br />움직이는 블록을 정확히 쌓으세요.<br />5연속 PERFECT면 블록이 다시 넓어집니다.</p>
+      <div class="btn-stack">
+        <button class="btn btn-primary" id="startBtn">지금 시작하기</button>
+        <button class="btn btn-ghost" id="openShopFromStart">테마 및 패스 보기</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <h1 id="overTitle">게임 오버</h1>
+      <div class="share-preview" id="sharePreview"></div>
+      <div class="btn-stack">
+        <button class="btn btn-gold" id="reviveBtn">3초 보고 이어하기 (1회)</button>
+        <button class="btn btn-primary" id="retryBtn">다시 도전하기</button>
+        <button class="btn btn-ghost" id="shareBtn">결과 카드 복사하기</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ad-slot" id="adSlot">
+    <div class="ad-box">
+      <span>광고 배너 자리 (AdSense / AdFit 연결 가능)</span>
+      <button id="removeAdBtn">광고 제거</button>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="shopModal">
+    <div class="modal">
+      <h2>패스 및 테마 상점</h2>
+      <p class="desc" id="shopNotice">결제 링크(Stripe, Gumroad, 토스)를 config.js에 넣으면 바로 실결제로 열립니다. 링크 연결 전에는 체험 모드로 동작하며 클릭 지표가 로컬에 기록됩니다.</p>
+
+      <div class="product-row">
+        <div class="product-info">
+          <strong>무제한 부활 패스 + 광고 제거</strong>
+          <span>한 번 결제로 배너 제거 및 매 판 부활 가능</span>
+        </div>
+        <button class="buy-btn" data-product="revivePass">$2.99</button>
+      </div>
+
+      <div class="product-row">
+        <div class="product-info">
+          <strong>골드 &amp; 사이버 테마 팩</strong>
+          <span>전용 색상 테마 2종 즉시 전환</span>
+        </div>
+        <button class="buy-btn" data-product="themePack">$1.99</button>
+      </div>
+
+      <div class="product-row">
+        <div class="product-info">
+          <strong>개발자 커피 응원</strong>
+          <span>다음 스테이지 업데이트 후원</span>
+        </div>
+        <button class="buy-btn" data-product="tipJar">$3.00</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="chip-btn" id="themeDefaultBtn" style="flex:1;">기본 테마</button>
+        <button class="chip-btn" id="themeGoldBtn" style="flex:1;">골드 테마</button>
+        <button class="chip-btn" id="themeCyberBtn" style="flex:1;">사이버 테마</button>
+      </div>
+
+      <button class="btn btn-ghost" id="closeShopBtn" style="margin-top:14px;">닫기</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./config.js"></script>
+  <script src="./game-logic.js"></script>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const floorNumEl = document.getElementById("floorNum");
+    const subStatEl = document.getElementById("subStat");
+    const comboBadgeEl = document.getElementById("comboBadge");
+    const startOverlay = document.getElementById("startOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const sharePreviewEl = document.getElementById("sharePreview");
+    const reviveBtn = document.getElementById("reviveBtn");
+    const shopModal = document.getElementById("shopModal");
+    const toastEl = document.getElementById("toast");
+
+    const BLOCK_HEIGHT = 24;
+    const BASE_Y = 460;
+
+    let audioCtx = null;
+    let soundOn = true;
+    let rafId = null;
+
+    const storage = {
+      bestFloor: Number(localStorage.getItem("omf_best_floor") || 0),
+      bestScore: Number(localStorage.getItem("omf_best_score") || 0),
+      passOwned: localStorage.getItem("omf_pass_owned") === "true",
+      themesOwned: localStorage.getItem("omf_themes_owned") === "true",
+      activeTheme: localStorage.getItem("omf_theme") || "default",
+      buyClicks: Number(localStorage.getItem("omf_buy_clicks") || 0)
+    };
+
+    const state = {
+      phase: "idle", // idle, playing, reviveWait, over
+      stack: [],
+      moving: null,
+      fallingPieces: [],
+      particles: [],
+      floor: 0,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      history: [],
+      revivedThisRun: false,
+      cameraY: 0,
+      targetCameraY: 0,
+      shakeFrames: 0,
+      flashAlpha: 0
+    };
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function applyTheme(themeName) {
+      document.body.classList.remove("theme-gold", "theme-cyber");
+      if (themeName === "gold") document.body.classList.add("theme-gold");
+      if (themeName === "cyber") document.body.classList.add("theme-cyber");
+      storage.activeTheme = themeName;
+      localStorage.setItem("omf_theme", themeName);
+    }
+
+    function refreshAdVisibility() {
+      const adSlot = document.getElementById("adSlot");
+      if (storage.passOwned || !window.GAME_CONFIG.adSlotEnabled) {
+        adSlot.style.display = "none";
+      } else {
+        adSlot.style.display = "block";
+      }
+    }
+
+    function playTone(freq, duration = 0.1, type = "triangle", gainVal = 0.14) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // 오디오 미지원 환경 무시
+      }
+    }
+
+    function getBlockColor(index) {
+      if (storage.activeTheme === "gold") {
+        const l = 52 + ((index * 3) % 18);
+        return `hsl(${38 + (index % 14)}, 92%, ${l}%)`;
+      }
+      if (storage.activeTheme === "cyber") {
+        const hue = (275 + index * 9) % 360;
+        return `hsl(${hue}, 88%, 62%)`;
+      }
+      const hue = (195 + index * 8) % 360;
+      return `hsl(${hue}, 82%, 58%)`;
+    }
+
+    function updateHud() {
+      floorNumEl.textContent = String(state.floor);
+      subStatEl.textContent = `점수 ${state.score} | 최고 ${storage.bestFloor}층`;
+      if (state.combo > 0) {
+        comboBadgeEl.textContent = `PERFECT x${state.combo}`;
+        comboBadgeEl.classList.add("show");
+      } else {
+        comboBadgeEl.classList.remove("show");
+      }
+    }
+
+    function spawnNextBlock() {
+      const top = state.stack[state.stack.length - 1];
+      const nextFloor = state.stack.length;
+      const fromLeft = nextFloor % 2 === 1;
+      const speed = GameLogic.getSpeedForFloor(nextFloor);
+
+      state.moving = {
+        x: fromLeft ? 10 : canvas.width - top.width - 10,
+        y: top.y - BLOCK_HEIGHT,
+        width: top.width,
+        dir: fromLeft ? 1 : -1,
+        speed,
+        color: getBlockColor(nextFloor)
+      };
+
+      const desiredTopY = 260;
+      const topScreenY = state.moving.y + state.cameraY;
+      if (topScreenY < desiredTopY) {
+        state.targetCameraY = desiredTopY - state.moving.y;
+      }
+    }
+
+    function startNewGame() {
+      const baseWidth = GameLogic.BASE_WIDTH;
+      state.phase = "playing";
+      state.stack = [
+        {
+          x: (canvas.width - baseWidth) / 2,
+          y: BASE_Y,
+          width: baseWidth,
+          color: getBlockColor(0)
+        }
+      ];
+      state.fallingPieces = [];
+      state.particles = [];
+      state.floor = 0;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.history = [];
+      state.revivedThisRun = false;
+      state.cameraY = 0;
+      state.targetCameraY = 0;
+      state.shakeFrames = 0;
+      state.flashAlpha = 0;
+
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      spawnNextBlock();
+      updateHud();
+    }
+
+    function spawnSpark(x, y, width, color) {
+      for (let i = 0; i < 14; i++) {
+        state.particles.push({
+          x: x + Math.random() * width,
+          y,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: -Math.random() * 4.2 - 1,
+          alpha: 1,
+          size: 3 + Math.random() * 3,
+          color
+        });
+      }
+    }
+
+    function handleDrop() {
+      if (state.phase !== "playing" || !state.moving) return;
+
+      const prev = state.stack[state.stack.length - 1];
+      const result = GameLogic.evaluatePlacement(prev, state.moving, state.combo);
+
+      if (!result.hit) {
+        state.fallingPieces.push({
+          x: result.cutPiece.x,
+          y: state.moving.y,
+          width: result.cutPiece.width,
+          vy: 1,
+          color: state.moving.color
+        });
+        state.moving = null;
+        state.shakeFrames = 10;
+        playTone(150, 0.25, "sawtooth", 0.16);
+        finishRun();
+        return;
+      }
+
+      const placedBlock = {
+        x: result.placed.x,
+        y: state.moving.y,
+        width: result.placed.width,
+        color: state.moving.color
+      };
+      state.stack.push(placedBlock);
+
+      if (result.cutPiece && result.cutPiece.width > 1) {
+        state.fallingPieces.push({
+          x: result.cutPiece.x,
+          y: state.moving.y,
+          width: result.cutPiece.width,
+          vy: 0.5,
+          color: state.moving.color
+        });
+      }
+
+      state.floor += 1;
+      state.score += result.points;
+      state.combo = result.combo;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      state.history.push(result.perfect ? "perfect" : "hit");
+
+      if (state.floor > storage.bestFloor) {
+        storage.bestFloor = state.floor;
+        localStorage.setItem("omf_best_floor", String(storage.bestFloor));
+      }
+      if (state.score > storage.bestScore) {
+        storage.bestScore = state.score;
+        localStorage.setItem("omf_best_score", String(storage.bestScore));
+      }
+
+      if (result.perfect) {
+        state.flashAlpha = 0.22;
+        spawnSpark(placedBlock.x, placedBlock.y, placedBlock.width, "#fde047");
+        const pitch = 360 + Math.min(12, state.combo) * 45;
+        playTone(pitch, 0.14, "sine", 0.16);
+        if (result.expanded) showToast("5연속 PERFECT! 블록이 넓어졌습니다");
+      } else {
+        playTone(260, 0.08, "triangle", 0.12);
+      }
+
+      spawnNextBlock();
+      updateHud();
+    }
+
+    function finishRun() {
+      state.phase = "over";
+      const shareText = GameLogic.buildShareCard({
+        floor: state.floor,
+        score: state.score,
+        maxCombo: state.maxCombo,
+        history: state.history
+      });
+      sharePreviewEl.textContent = shareText;
+      document.getElementById("overTitle").textContent = `${state.floor}층 달성`;
+
+      if (storage.passOwned) {
+        reviveBtn.textContent = "패스 혜택으로 바로 이어하기";
+        reviveBtn.style.display = "block";
+      } else if (!state.revivedThisRun && state.floor >= 1) {
+        reviveBtn.textContent = "3초 보고 이어하기 (1회)";
+        reviveBtn.style.display = "block";
+      } else {
+        reviveBtn.style.display = "none";
+      }
+
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    function handleRevive() {
+      if (state.phase !== "over") return;
+      if (storage.passOwned) {
+        resumeAfterRevive();
+        return;
+      }
+      state.phase = "reviveWait";
+      let left = 3;
+      reviveBtn.disabled = true;
+      reviveBtn.textContent = `이어하기 준비 중... ${left}초`;
+      const timer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(timer);
+          reviveBtn.disabled = false;
+          state.revivedThisRun = true;
+          resumeAfterRevive();
+        } else {
+          reviveBtn.textContent = `이어하기 준비 중... ${left}초`;
+        }
+      }, 1000);
+    }
+
+    function resumeAfterRevive() {
+      state.phase = "playing";
+      gameOverOverlay.classList.add("hidden");
+      spawnNextBlock();
+      showToast("이어서 도전합니다!");
+    }
+
+    function handleProductClick(productKey) {
+      storage.buyClicks += 1;
+      localStorage.setItem("omf_buy_clicks", String(storage.buyClicks));
+
+      const url = (window.GAME_CONFIG.checkoutUrls || {})[productKey];
+      if (url) {
+        window.open(url, "_blank", "noopener");
+        return;
+      }
+
+      if (productKey === "revivePass") {
+        storage.passOwned = true;
+        localStorage.setItem("omf_pass_owned", "true");
+        refreshAdVisibility();
+        showToast("결제 링크 연결 전 체험 모드로 패스가 활성화되었습니다");
+      } else if (productKey === "themePack") {
+        storage.themesOwned = true;
+        localStorage.setItem("omf_themes_owned", "true");
+        applyTheme("gold");
+        showToast("체험 모드로 골드 테마가 적용되었습니다");
+      } else {
+        showToast("응원 클릭 기록 완료 (결제 링크 연결 전 테스트 모드)");
+      }
+    }
+
+    function updateAndDraw() {
+      state.cameraY += (state.targetCameraY - state.cameraY) * 0.14;
+
+      if (state.phase === "playing" && state.moving) {
+        state.moving.x += state.moving.dir * state.moving.speed;
+        if (state.moving.x <= 8) {
+          state.moving.x = 8;
+          state.moving.dir = 1;
+        } else if (state.moving.x + state.moving.width >= canvas.width - 8) {
+          state.moving.x = canvas.width - 8 - state.moving.width;
+          state.moving.dir = -1;
+        }
+      }
+
+      for (const piece of state.fallingPieces) {
+        piece.vy += 0.45;
+        piece.y += piece.vy;
+      }
+      state.fallingPieces = state.fallingPieces.filter((p) => p.y + state.cameraY < canvas.height + 80);
+
+      for (const pt of state.particles) {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.15;
+        pt.alpha -= 0.03;
+      }
+      state.particles = state.particles.filter((pt) => pt.alpha > 0);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let shakeX = 0;
+      let shakeY = 0;
+      if (state.shakeFrames > 0) {
+        shakeX = (Math.random() - 0.5) * 8;
+        shakeY = (Math.random() - 0.5) * 8;
+        state.shakeFrames -= 1;
+      }
+
+      ctx.save();
+      ctx.translate(shakeX, state.cameraY + shakeY);
+
+      for (const block of state.stack) {
+        drawBlock(block.x, block.y, block.width, BLOCK_HEIGHT, block.color);
+      }
+
+      if (state.moving) {
+        drawBlock(state.moving.x, state.moving.y, state.moving.width, BLOCK_HEIGHT, state.moving.color);
+      }
+
+      for (const piece of state.fallingPieces) {
+        ctx.globalAlpha = 0.72;
+        drawBlock(piece.x, piece.y, piece.width, BLOCK_HEIGHT, piece.color);
+        ctx.globalAlpha = 1;
+      }
+
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.alpha);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      if (state.flashAlpha > 0) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${state.flashAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        state.flashAlpha = Math.max(0, state.flashAlpha - 0.02);
+      }
+
+      rafId = requestAnimationFrame(updateAndDraw);
+    }
+
+    function drawBlock(x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height - 2, 5);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.fillRect(x + 4, y + 2, Math.max(0, width - 8), 4);
+    }
+
+    // 이벤트 바인딩
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      handleDrop();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowDown") {
+        e.preventDefault();
+        if (state.phase === "playing") handleDrop();
+        else if (state.phase === "idle" || state.phase === "over") startNewGame();
+      }
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startNewGame);
+    document.getElementById("retryBtn").addEventListener("click", startNewGame);
+    reviveBtn.addEventListener("click", handleRevive);
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const text = sharePreviewEl.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("결과 카드가 복사되었습니다");
+      } catch (e) {
+        showToast("복사에 실패했습니다. 화면 텍스트를 직접 복사해 주세요");
+      }
+    });
+
+    document.getElementById("soundBtn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "소리 켜짐" : "소리 꺼짐";
+    });
+
+    const openShop = () => shopModal.classList.remove("hidden");
+    document.getElementById("shopBtn").addEventListener("click", openShop);
+    document.getElementById("openShopFromStart").addEventListener("click", openShop);
+    document.getElementById("removeAdBtn").addEventListener("click", openShop);
+    document.getElementById("closeShopBtn").addEventListener("click", () => shopModal.classList.add("hidden"));
+
+    document.querySelectorAll(".buy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => handleProductClick(btn.dataset.product));
+    });
+
+    document.getElementById("themeDefaultBtn").addEventListener("click", () => applyTheme("default"));
+    document.getElementById("themeGoldBtn").addEventListener("click", () => {
+      if (!storage.themesOwned) return showToast("먼저 테마 팩을 활성화해 주세요");
+      applyTheme("gold");
+    });
+    document.getElementById("themeCyberBtn").addEventListener("click", () => {
+      if (!storage.themesOwned) return showToast("먼저 테마 팩을 활성화해 주세요");
+      applyTheme("cyber");
+    });
+
+    applyTheme(storage.activeTheme);
+    refreshAdVisibility();
+    updateHud();
+    updateAndDraw();
+  </script>
+</body>
+</html>
